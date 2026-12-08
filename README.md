@@ -1,77 +1,52 @@
-# IBM Employee Attrition Prediction
+# Employee Attrition Prediction
 
-A machine learning project developed for **GCI Global 2025 at The University of Tokyo**, focusing on employee attrition prediction and identifying factors associated with workforce retention.
+Can a machine learning model identify more employees who left than a majority-class baseline? This project compares four classifiers on a course-modified IBM HR dataset. I developed it for **GCI Global 2025** at the Matsuo-Iwasawa Laboratory, The University of Tokyo.
 
-## Dataset
-
-- 1,470 employee records
-- 44 original columns
-- Binary classification: Attrition (Yes/No)
-- Course-modified IBM HR dataset
-
-## Methodology
-
-1. Exploratory Data Analysis (EDA)
-2. Data Preprocessing & Feature Engineering
-3. Leakage-aware Data Splitting
-4. Model Training & 5-Fold Cross-Validation
-5. Threshold Optimization
-6. Model Evaluation & Interpretation
-
-## Models
-
-- Logistic Regression
-- Random Forest
-- XGBoost
-
-XGBoost was selected based on its cross-validation average precision.
+**[Read the executed notebook](OmniCampus25UGM_FarhanAP.ipynb)** · **[View all results](results/)** · **[See the original course presentation](OmniCampus25UGM_FarhanAP.pdf)**
 
 ## Results
 
-| Metric | XGBoost (Holdout) |
-|---|---:|
-| Accuracy | 86.05% |
-| ROC AUC | 0.8034 |
-| Average Precision | 0.5791 |
-| Precision | 62.86% |
-| Recall | 44.00% |
-| F1 Score | 0.5176 |
+On the 2024 holdout, **XGBoost caught 22 of 50 attrition cases** at a threshold of **0.30**. It missed 28 cases and incorrectly flagged 13 employees who stayed. The baseline achieved **82.99% accuracy** by predicting that everyone stayed, missing all 50 attrition cases.
 
-### Confusion Matrix
+| 2024 holdout metric | Dummy at 0.50 | XGBoost at 0.50 | XGBoost at 0.30 |
+| --- | ---: | ---: | ---: |
+| Average precision | 0.1701 | 0.5791 | 0.5791 |
+| ROC AUC | 0.5000 | 0.8034 | 0.8034 |
+| Accuracy | 82.99% | 86.05% | 86.05% |
+| Precision | 0.00% | 80.00% | 62.86% |
+| Recall | 0.00% | 24.00% | 44.00% |
+| F1 | 0.0000 | 0.3692 | 0.5176 |
 
-![Confusion Matrix](assets/confusion-matrix.png)
+Lowering the threshold from 0.50 to 0.30 caught 10 more attrition cases and raised 10 more false alarms. Accuracy stayed the same because those changes offset each other. Both thresholds use the same ranking scores, so average precision and ROC AUC stay the same. See the [precision–recall curve](assets/precision-recall-curve.png) and [full holdout metrics](results/holdout_metrics.csv).
 
-### Precision-Recall Curve
+![Confusion matrix at the selected 0.30 threshold, showing 231 true negatives, 13 false positives, 28 false negatives, and 22 true positives](assets/confusion-matrix.png)
 
-![Precision-Recall Curve](assets/precision-recall-curve.png)
+## How the model was built
 
-## Feature Importance
+The dataset has **1,470 rows and 44 columns**, with an attrition label of `Yes` or `No`. I set aside the **294 rows labelled 2024** for the final evaluation. Removing 28 earlier rows with IDs found in the holdout left **1,148 rows labelled 2023** for development.
 
-![Feature Importance](assets/feature-importance.png)
+1. **Explore the development data.** Check class balance, department sizes and attrition rates, distributions, and feature correlations.
+2. **Prepare the inputs.** Drop the target, ID, year, and constant columns. Create four features from ratios and products of existing columns. Learn how to fill missing values, scale numbers, and one-hot encode categories using only the training portion of each fold.
+3. **Compare four classifiers.** Use the same five stratified folds for a dummy baseline, logistic regression, random forest, and XGBoost. XGBoost had the highest mean average precision (**0.6197**), the selection metric for ranking uncommon attrition cases.
+4. **Choose the threshold and test.** Pick the cutoff with the highest F1 on development predictions made while each row was held out of training. Refit the chosen pipeline on all development rows and evaluate it on the 2024 holdout.
 
-Permutation importance identified **Incentive, Job Level, and Stress Rating** as the most influential predictive features in the fitted model.
+See the [cross-validation results](results/cv_summary.csv), [threshold comparison](results/thresholds.csv), and [run settings](results/summary.json).
 
-These findings provide exploratory insights into employee attrition patterns rather than causal conclusions.
+## Interpretation and limitations
 
-## Tech Stack
+Shuffling **Incentive**, **Job Level**, or **Stress Rating** caused the largest average drops in holdout average precision. This shows which inputs the fitted model relied on in this sample. Measuring the effect of changing pay, job level, or stress would require a separate study. See the [permutation importance chart](assets/feature-importance.png).
 
-- Python
-- Pandas & NumPy
-- Matplotlib & Seaborn
-- Scikit-learn
-- XGBoost
+The course modified the dataset, and the timing of some fields is unclear. An earlier version of the project explored the full dataset. A fresh dataset would be needed to validate the model independently and check calibration and subgroup performance.
 
-## Getting Started
+## Run the notebook
+
+The saved results were generated with Python **3.13.3**. From the repository root, run these commands in a Python environment for the project.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python scripts/run_notebook.py
 ```
 
-## Project Resources
+The runner executes the notebook in a fresh kernel and regenerates the plots and result files. You can also open the notebook in Jupyter or VS Code and run all cells. The analysis uses pandas, NumPy, scikit-learn, XGBoost, Matplotlib, and Seaborn.
 
-- [Jupyter Notebook](OmniCampus25UGM_FarhanAP.ipynb)
-- [Project Presentation](OmniCampus25UGM_FarhanAP.pdf)
-- [Model Evaluation Results](results/)
-
-*Developed as part of GCI Global 2025, Matsuo-Iwasawa Laboratory, The University of Tokyo.*
+The original presentation reports an earlier version of the analysis. This repository uses the course-supplied dataset and has no separate dataset license documented here. AI assistance was used to revise the code and explanations.
